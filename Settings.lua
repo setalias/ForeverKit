@@ -626,6 +626,7 @@ end
 function Page:ToggleRow(label, note, items)
 	local C = theme
 	local db = self.db
+	local window = self.window
 	local boxes = {}
 	local item = self:Row(label, note, function(r)
 		local holder = CreateFrame("Frame", nil, r)
@@ -637,6 +638,7 @@ function Page:ToggleRow(label, note, items)
 				return db()[key] ~= false
 			end, function(v)
 				db()[key] = v
+				window:Refresh() -- rows that depend on these grey out or come back
 			end)
 			cb:SetPoint("LEFT", (i - 1) * step, 0)
 			local fs = Text(holder, 12, C.text)

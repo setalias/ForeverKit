@@ -13,13 +13,15 @@ This repository is the master copy. Never edit the kit inside an addon.
 | `Kit.lua` | Loads first. Secret-value guards, money, events, the log, window spots, menus. |
 | `Items.lua` | Bag, item and character reads across API generations. |
 | `Settings.lua` | The settings window and its widgets (`Kit.NewSettings`). |
-| `TextWindow.lua` | A copyable text window (`Kit.NewTextWindow`). |
+| `Panel.lua` | A plain window in the settings look (`Kit.NewPanel`) and a wheel scroll area (`Kit.ScrollArea`). |
+| `TextWindow.lua` | A copyable text window (`Kit.NewTextWindow`), built on the panel. |
 | `Minimap.lua` | The minimap button (`Kit.NewMinimapButton`). |
 | `media/` | The kit's textures. |
 | `LibStub/` | The library version stub (public domain), shipped beside the kit. |
 
-Load order in an addon's TOC: `Libs\LibStub\LibStub.lua`, `Libs\ForeverKit\Kit.lua`, then the
-other kit files.
+Load order in an addon's TOC: `Libs\LibStub\LibStub.lua`, then `Kit.lua`, `Items.lua`, `Settings.lua`,
+`Panel.lua`, `TextWindow.lua`, `Minimap.lua` from `Libs\ForeverKit`. `Panel.lua` uses the colors and
+drawing helpers of `Settings.lua`, and `TextWindow.lua` uses the panel, so list every kit file.
 
 ## Changing the kit
 

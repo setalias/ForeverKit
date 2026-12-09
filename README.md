@@ -1,6 +1,6 @@
 # ForeverKit
 
-The shared kit behind setalias's WoW: Forever addons (BagsNasty, PackYerBags, TransmuteReminder,
+The shared kit behind these WoW: Forever addons (BagsNasty, PackYerBags, TransmuteReminder,
 PanicProtocol). It is not an addon of its own: each addon ships a copy in `Libs/ForeverKit`, and
 LibStub keeps only the newest copy loaded.
 

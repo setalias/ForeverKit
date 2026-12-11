@@ -39,4 +39,5 @@ The kit's tests run in PackYerBags (`tests/run.lua` there loads the kit through 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+All rights reserved. See [LICENSE](LICENSE). `LibStub/` is public domain
+(https://www.wowace.com/projects/libstub).

@@ -12,7 +12,7 @@ This repository is the master copy. Never edit the kit inside an addon.
 | --- | --- |
 | `Kit.lua` | Loads first. Secret-value guards, translations (`Kit.NewLocale`), money, events, the log, window spots, menus. |
 | `Items.lua` | Bag, item and character reads across API generations. |
-| `Settings.lua` | The settings window and its widgets (`Kit.NewSettings`). |
+| `Settings.lua` | The settings window and its widgets (`Kit.NewSettings`): search over every page, a section list under the open page, a draggable scroll thumb, and the other addons' windows one click away (`Kit.RegisterSuite`). |
 | `Panel.lua` | A plain window in the settings look (`Kit.NewPanel`) and a wheel scroll area (`Kit.ScrollArea`). |
 | `TextWindow.lua` | A copyable text window (`Kit.NewTextWindow`), built on the panel. |
 | `Minimap.lua` | The minimap button (`Kit.NewMinimapButton`). |

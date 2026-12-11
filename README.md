@@ -10,7 +10,7 @@ This repository is the master copy. Never edit the kit inside an addon.
 
 | File | Job |
 | --- | --- |
-| `Kit.lua` | Loads first. Secret-value guards, money, events, the log, window spots, menus. |
+| `Kit.lua` | Loads first. Secret-value guards, translations (`Kit.NewLocale`), money, events, the log, window spots, menus. |
 | `Items.lua` | Bag, item and character reads across API generations. |
 | `Settings.lua` | The settings window and its widgets (`Kit.NewSettings`). |
 | `Panel.lua` | A plain window in the settings look (`Kit.NewPanel`) and a wheel scroll area (`Kit.ScrollArea`). |

@@ -1,9 +1,10 @@
 # Paints the family's lettered badges: media/badge_<initials>.tga (64x64, 32-bit).
-# One shared look (beveled gold ring, heavy gold letters), one enamel colour per addon.
+# One shared look: beveled gold ring, heavy gold letters, and the same enamel on every badge,
+# half Alliance blue and half Horde red.
 # Font: Bevan (SIL OFL 1.1, only the painted letters ship, not the font):
 #   curl -sSL -o /tmp/fonts/Bevan.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/bevan/Bevan-Regular.ttf"
 # Run: python3 tools/make-badges.py [out dir]   (default /tmp/badge/; copy the .tga files to media/)
-# A new addon: add its initials and colour to BADGES below, and to BADGES in Settings.lua.
+# A new addon: add its initials to BADGES below, and to BADGES in Settings.lua.
 import os
 import sys
 import numpy as np
@@ -15,14 +16,11 @@ OUT = 64  # final size
 S = 8  # supersampling
 N = OUT * S
 
-# initials -> enamel colour (the bright tone; edges are painted darker)
-BADGES = {
-    "BN": (64, 200, 70),  # fel green, BagsNasty's swirl
-    "PYB": (240, 140, 30),  # lantern amber
-    "PP": (225, 50, 40),  # panic red
-    "TR": (160, 80, 235),  # arcane purple
-    "GS": (50, 120, 240),  # mailbox blue
-}
+BADGES = ("BN", "PYB", "PP", "TR", "GS")
+ALLIANCE = (28, 92, 230)  # left half
+HORDE = (226, 36, 26)  # right half
+TILT = 18  # degrees the dividing line leans from upright
+SEED = 7  # the painted clouds are the same on every badge
 
 LIGHT = np.array([-0.45, -0.65, 0.62])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
@@ -91,7 +89,8 @@ def grow(mask, px):
     return smooth(0.5 - 0.25, 0.5 + 0.25, blur(mask, px) * (1 + px * 0.9))
 
 
-def badge(text, colour, seed):
+def badge(text):
+    seed = SEED
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
     c = (N - 1) / 2
     dx, dy = xx - c, yy - c
@@ -101,7 +100,10 @@ def badge(text, colour, seed):
 
     Ro = 31.0 * S  # outer edge of the ring
     Ri = Ro - 5.6 * S  # inner edge of the ring
-    col = np.array(colour, np.float32) / 255
+    # which side of the dividing line: 0 = Alliance blue, 1 = Horde red, blended over a soft edge
+    slant = np.tan(np.radians(TILT))
+    side = smooth(-1.1 * S, 1.1 * S, dx + dy * slant)[..., None]
+    col = (np.array(ALLIANCE, np.float32) * (1 - side) + np.array(HORDE, np.float32) * side) / 255
 
     rgb = np.zeros((N, N, 3), np.float32)
 
@@ -110,20 +112,23 @@ def badge(text, colour, seed):
     # glow sits a little below centre, behind the letters
     g = np.sqrt(dx * dx + (dy - 2 * S) ** 2) / Ri
     glow = np.clip(1 - g, 0, 1) ** 1.25
-    tone = 0.16 + 0.80 * glow
+    tone = 0.30 + 0.74 * glow
     tone = tone * (0.55 + 0.90 * cl)  # painted, uneven
     deep = col * np.array([0.55, 0.5, 0.6], np.float32)  # edges lean darker and cooler
-    enamel = deep[None, None, :] * 0.35 + (col[None, None, :] - deep[None, None, :] * 0.35) * tone[..., None]
+    enamel = deep * 0.35 + (col - deep * 0.35) * tone[..., None]
     # hot core: pushes toward a lighter tint of the colour at the very centre
     core = (np.clip(1 - g * 1.5, 0, 1) ** 2 * (0.6 + 0.4 * cl))[..., None]
-    enamel = enamel + (1 - enamel) * core * 0.30
+    enamel = enamel + (1 - enamel) * core * 0.22
     # the ring's shadow falls on the enamel from the top left
     sh = np.sqrt((dx - LIGHT[0] * 3.0 * S) ** 2 + (dy - LIGHT[1] * 3.0 * S) ** 2)
     shadow = smooth(Ri - 6.5 * S, Ri + 0.5 * S, sh)
-    enamel = enamel * (1 - 0.66 * shadow[..., None])
+    enamel = enamel * (1 - 0.58 * shadow[..., None])
     # and a faint bounce of light along the bottom right rim
     bounce = smooth(Ri - 3.5 * S, Ri, r) * np.clip(-(ux * LIGHT[0] + uy * LIGHT[1]), 0, 1)
-    enamel = enamel + col[None, None, :] * (0.28 * bounce[..., None])
+    enamel = enamel + col * (0.28 * bounce[..., None])
+    # the two paints meet in a slightly darker line
+    meet = smooth(2.2 * S, 0.0, np.abs(dx + dy * slant))[..., None]
+    enamel = enamel * (1 - 0.30 * meet)
     rgb[:] = enamel
 
     # --- gold ring ----------------------------------------------------------------------
@@ -147,7 +152,7 @@ def badge(text, colour, seed):
     ring = gold_dark + (gold_mid - gold_dark) * shade
     ring = ring + (gold_hot - ring) * np.clip(spec * 0.95, 0, 1)[..., None]
     # the enamel colour reflects faintly in the bore of the ring
-    ring = ring + col[None, None, :] * (0.22 * smooth(0.45, 0.0, t) * (1 - diff))[..., None]
+    ring = ring + col * (0.22 * smooth(0.45, 0.0, t) * (1 - diff))[..., None]
     # dark seams at both edges
     seam = np.maximum(smooth(1.4 * S, 0.2 * S, np.abs(r - Ri)), smooth(1.3 * S, 0.2 * S, np.abs(r - Ro)))
     ring = ring * (1 - 0.72 * seam[..., None])
@@ -161,7 +166,7 @@ def badge(text, colour, seed):
     inside = smooth(Ri + aa, Ri - aa, r)
     # coloured halo, then a soft drop shadow, both only on the enamel
     halo = blur(outline, 3.2 * S) * inside
-    rgb = rgb + (col * 0.5 + 0.5)[None, None, :] * (halo * 0.34)[..., None]
+    rgb = rgb + (col * 0.5 + 0.5) * (halo * 0.34)[..., None]
     drop = np.roll(np.roll(blur(outline, 1.6 * S), int(1.3 * S), axis=0), int(0.8 * S), axis=1) * inside
     rgb = rgb * (1 - 0.82 * drop[..., None])
     edge = np.array([0.085, 0.045, 0.012], np.float32)
@@ -208,8 +213,8 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/badge"
     os.makedirs(out, exist_ok=True)
     ims = []
-    for i, (name, colour) in enumerate(BADGES.items()):
-        im = badge(name, colour, 7 + i * 13)
+    for name in BADGES:
+        im = badge(name)
         im.save(os.path.join(out, "badge_%s.png" % name))
         im.save(os.path.join(out, "badge_%s.tga" % name))
         ims.append(im)

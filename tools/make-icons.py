@@ -1,24 +1,29 @@
 # Makes the family's addon icons, media/badge_<initials>.tga (64x64, 32-bit), from the painted
-# art in art/<initials>.png (512 px copies of the 1254 px originals). The art is cropped a little
-# toward its subject, scaled down in linear light and sharpened so it stays crisp at the 20 to
-# 32 px the game shows it at.
+# art in art/<initials>.png (512 px copies of the 1254 px originals, each on a black background).
+# The art is cropped to its subject with a little black around it, scaled down in linear light
+# and sharpened so it stays crisp at the 20 to 32 px the game shows it at.
 # Run from the repo root: python3 tools/make-icons.py [preview.png]
-# A new addon: add art/<initials>.png and a line in ICONS below, and its initials to BADGES in
+# A new addon: add art/<initials>.png and its initials to ICONS below and to BADGES in
 # Settings.lua.
 import sys
 import numpy as np
 from PIL import Image, ImageFilter
 
 OUT = 64
-# initials -> crop box in fractions of the art (left, top, right, bottom), always square
-ICONS = {
-    "BN": (0.01, 0.01, 0.97, 0.97),  # open backpack, coin
-    "PYB": (0.00, 0.00, 1.00, 1.00),  # overstuffed bag, ring
-    "PP": (0.06, 0.00, 0.94, 0.88),  # lightning totem
-    "TR": (0.03, 0.05, 0.93, 0.95),  # flask and hourglass
-    "GS": (0.13, 0.05, 0.99, 0.91),  # flying letter
-    "GF": (0.09, 0.03, 0.91, 0.85),  # bobber
-}
+ICONS = ("BN", "PYB", "PP", "TR", "GS", "GF")
+PAD = 0.045  # black kept around the subject, as a fraction of the cropped square
+
+
+def subject(art):
+    """The square around everything that is not background black, padded and kept inside the art."""
+    lum = np.asarray(art.convert("L").filter(ImageFilter.GaussianBlur(2)), np.float32)
+    ys, xs = np.where(lum > 26)
+    x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    w, h = art.size
+    side = min(max(x1 - x0, y1 - y0) / (1 - 2 * PAD), w, h)
+    cx = min(max((x0 + x1) / 2, side / 2), w - side / 2)
+    cy = min(max((y0 + y1) / 2, side / 2), h - side / 2)
+    return tuple(int(round(v)) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2))
 
 
 def shrink(im, size):
@@ -29,20 +34,13 @@ def shrink(im, size):
 
 
 def icon(name):
-    box = ICONS[name]
     art = Image.open("art/%s.png" % name).convert("RGB")
-    w, h = art.size
-    art = art.crop((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h)))
+    art = art.crop(subject(art))
     # down to twice the size first, sharpen there, then the last halving: crisp without halos
     mid = shrink(art.resize((OUT * 4, OUT * 4), Image.LANCZOS), OUT * 2)
     mid = mid.filter(ImageFilter.UnsharpMask(radius=1.6, percent=55, threshold=0))
     im = shrink(mid, OUT).filter(ImageFilter.UnsharpMask(radius=0.7, percent=60, threshold=0))
-    # a darker outermost pixel, so the square holds its edge on any background
-    a = np.asarray(im, np.float32)
-    edge = np.ones((OUT, OUT), np.float32)
-    edge[0, :] = edge[-1, :] = edge[:, 0] = edge[:, -1] = 0.55
-    a = a * edge[..., None]
-    out = Image.fromarray((a + 0.5).astype(np.uint8), "RGB").convert("RGBA")
+    out = im.convert("RGBA")
     out.save("media/badge_%s.tga" % name)
     return out
 

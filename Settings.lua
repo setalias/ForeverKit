@@ -2100,7 +2100,7 @@ end
 -- The family's lettered badge for an addon key (media/badge_<initials>.tga, painted by
 -- tools/make-badges.py), or nil when the kit has none. Addons use it for their minimap button,
 -- and their TOC IconTexture points at the same file.
-local BADGES = { BN = true, PYB = true, PP = true, TR = true, GS = true }
+local BADGES = { BN = true, PYB = true, PP = true, TR = true, GS = true, GF = true }
 function Kit.BadgeIcon(key)
 	local initials = Kit.SuiteBadge({ key = key })
 	return BADGES[initials] and (Kit.MEDIA .. "badge_" .. initials) or nil

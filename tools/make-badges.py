@@ -16,7 +16,7 @@ OUT = 64  # final size
 S = 8  # supersampling
 N = OUT * S
 
-BADGES = ("BN", "PYB", "PP", "TR", "GS")
+BADGES = ("BN", "PYB", "PP", "TR", "GS", "GF")
 ALLIANCE = (28, 92, 230)  # left half
 HORDE = (226, 36, 26)  # right half
 TILT = 18  # degrees the dividing line leans from upright

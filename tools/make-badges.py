@@ -1,69 +1,227 @@
 # Paints the family's lettered badges: media/badge_<initials>.tga (64x64, 32-bit).
-# Font: Cinzel (SIL OFL 1.1, only the painted letters ship, not the font):
-#   curl -sSL -o /tmp/fonts/Cinzel.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/cinzel/Cinzel%5Bwght%5D.ttf"
-# Run: python3 tools/make-badges.py BN PYB PP TR GS   (writes to /tmp/badge/, copy the .tga files to media/)
+# One shared look (beveled gold ring, heavy gold letters), one enamel colour per addon.
+# Font: Bevan (SIL OFL 1.1, only the painted letters ship, not the font):
+#   curl -sSL -o /tmp/fonts/Bevan.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/bevan/Bevan-Regular.ttf"
+# Run: python3 tools/make-badges.py [out dir]   (default /tmp/badge/; copy the .tga files to media/)
+# A new addon: add its initials and colour to BADGES below, and to BADGES in Settings.lua.
+import os
 import sys
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
-FONT='/tmp/fonts/Cinzel.ttf'
-S=4; N=64*S
-def font(px):
-    f=ImageFont.truetype(FONT,px)
-    try: f.set_variation_by_name('Black')
-    except Exception: f.set_variation_by_name(b'Black')
-    return f
-def radial(size,c0,c1):
-    im=Image.new('RGB',(size,size)); px=im.load(); r=size/2
-    for y in range(size):
-        for x in range(size):
-            d=min(1,(((x-r)**2+(y-r*0.85)**2)**.5)/r)
-            px[x,y]=tuple(int(c0[i]+(c1[i]-c0[i])*d) for i in range(3))
-    return im
-def vgrad(w,h,top,bot):
-    im=Image.new('RGB',(w,h)); d=ImageDraw.Draw(im)
-    for y in range(h):
-        t=y/max(1,h-1); d.line([(0,y),(w,y)],fill=tuple(int(top[i]+(bot[i]-top[i])*t) for i in range(3)))
-    return im
-def badge(text,out):
-    m=2*S; R=N-m
-    disc=Image.new('L',(N,N),0); ImageDraw.Draw(disc).ellipse([m,m,R,R],fill=255)
-    img=Image.new('RGBA',(N,N),(0,0,0,0))
-    # gold ring
-    ring=vgrad(N,N,(250,220,140),(150,100,40))
-    img.paste(ring,(0,0),disc)
-    inner=Image.new('L',(N,N),0); k=m+int(3.2*S); ImageDraw.Draw(inner).ellipse([k,k,N-k,N-k],fill=255)
-    dark=Image.new('L',(N,N),0); k2=m+int(2.2*S); ImageDraw.Draw(dark).ellipse([k2,k2,N-k2,N-k2],fill=255)
-    img.paste((20,15,10,255),(0,0),dark)
-    img.paste(radial(N,(52,45,38),(16,13,10)),(0,0),inner)
-    # letters
-    box=(N-2*k)*(0.84 if len(text)<3 else 0.94)
-    size=int(N*0.6)
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+FONT = os.environ.get("BADGE_FONT", "/tmp/fonts/Bevan.ttf")
+SQUEEZE = {2: 0.82, 3: 0.66}  # letter width by count (1 = as the font draws them): narrower letters stand taller
+OUT = 64  # final size
+S = 8  # supersampling
+N = OUT * S
+
+# initials -> enamel colour (the bright tone; edges are painted darker)
+BADGES = {
+    "BN": (64, 200, 70),  # fel green, BagsNasty's swirl
+    "PYB": (240, 140, 30),  # lantern amber
+    "PP": (225, 50, 40),  # panic red
+    "TR": (160, 80, 235),  # arcane purple
+    "GS": (50, 120, 240),  # mailbox blue
+}
+
+LIGHT = np.array([-0.45, -0.65, 0.62])
+LIGHT = LIGHT / np.linalg.norm(LIGHT)
+
+
+def blur(a, radius):
+    """Gaussian blur of a float array (0..1)."""
+    im = Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8), "L")
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(radius)), dtype=np.float32) / 255
+
+
+def smooth(lo, hi, x):
+    t = np.clip((x - lo) / (hi - lo), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def clouds(seed):
+    """Soft painted cloud texture, 0..1, with a slow swirl."""
+    rng = np.random.default_rng(seed)
+    total = np.zeros((N, N), np.float32)
+    weight = 0
+    for cells, w in ((5, 1.0), (10, 0.6), (20, 0.35), (40, 0.18)):
+        small = rng.random((cells, cells)).astype(np.float32)
+        im = Image.fromarray((small * 255).astype(np.uint8), "L").resize((N, N), Image.BICUBIC)
+        total += w * np.asarray(im, np.float32) / 255
+        weight += w
+    c = total / weight
+    return (c - c.min()) / (c.max() - c.min())
+
+
+def letters(text, width, height):
+    """Mask (0..1) of the text, as large as fits width x height, centred."""
+    squeeze = SQUEEZE.get(len(text), 1)
+    size = int(N * 0.7)
     while True:
-        f=font(size); l,t,r,b=f.getbbox(text)
-        if r-l<=box and b-t<=N*0.46: break
-        size-=2
-    l,t,r,b=f.getbbox(text); w,h=r-l,b-t
-    x=(N-w)/2-l; y=(N-h)/2-t+S
-    mask=Image.new('L',(N,N),0); ImageDraw.Draw(mask).text((x,y),text,font=f,fill=255)
-    stroke=Image.new('L',(N,N),0); ImageDraw.Draw(stroke).text((x,y),text,font=f,fill=255,stroke_width=int(1.6*S),stroke_fill=255)
-    shadow=stroke.filter(ImageFilter.GaussianBlur(2*S))
-    sh=Image.new('RGBA',(N,N),(0,0,0,0)); sh.putalpha(ImageChops.multiply(shadow,inner).point(lambda v:int(v*0.9)))
-    img=Image.alpha_composite(img,ImageChops.offset(sh,0,S))
-    img.paste((12,8,4,255),(0,0),ImageChops.multiply(stroke,inner))
-    gold=vgrad(N,N,(255,236,170),(196,138,52))
-    # vertical gradient across the letter height only
-    gold=vgrad(N,int(h)+1,(255,238,175),(190,130,48)); g=Image.new('RGB',(N,N),(190,130,48)); g.paste(gold,(0,int(y+t)))
-    img.paste(g,(0,0),mask)
-    # top highlight edge
-    hl=ImageChops.subtract(mask,ImageChops.offset(mask,0,S)); img.paste((255,250,220),(0,0),hl.point(lambda v:int(v*0.6)))
-    img=img.resize((64,64),Image.LANCZOS)
-    img.save(out+'.png'); img.save(out+'.tga')
-    return img
-names=sys.argv[1:]
-ims=[badge(n,'/tmp/badge/badge_'+n) for n in names]
-# preview: big row and small rows on dark bg
-pv=Image.new('RGBA',(len(ims)*80+20,160),(28,22,16,255))
-for i,im in enumerate(ims):
-    pv.alpha_composite(im.resize((64,64)),(20+i*80,10))
-    pv.alpha_composite(im.resize((28,28),Image.LANCZOS),(38+i*80,90))
-    pv.alpha_composite(im.resize((20,20),Image.LANCZOS),(42+i*80,128))
-pv.resize((pv.width*2,pv.height*2),Image.NEAREST).save('/tmp/badge/preview.png')
+        f = ImageFont.truetype(FONT, size)
+        d = ImageDraw.Draw(Image.new("L", (1, 1)))
+        spacing = -size * (0.035 if len(text) < 3 else 0.02)
+        # lay the letters out one by one, so the tracking can be tightened
+        xs, x = [], 0
+        for ch in text:
+            l, t, r, b = d.textbbox((0, 0), ch, font=f)
+            xs.append((x - l, ch))
+            x += (r - l) + spacing
+        w = x - spacing
+        l, t, r, b = d.textbbox((0, 0), text, font=f)
+        h = b - t
+        if w * squeeze <= width and h <= height:
+            break
+        size -= 2
+    im = Image.new("L", (N, N), 0)
+    d = ImageDraw.Draw(im)
+    x0 = (N - w) / 2
+    y0 = (N - h) / 2 - t
+    for dx, ch in xs:
+        d.text((x0 + dx, y0), ch, font=f, fill=255)
+    if squeeze != 1:
+        narrow = im.resize((int(N * squeeze), N), Image.LANCZOS)
+        im = Image.new("L", (N, N), 0)
+        im.paste(narrow, ((N - narrow.width) // 2, 0))
+    return np.asarray(im, np.float32) / 255
+
+
+def grow(mask, px):
+    """The mask widened by px (supersampled pixels), still antialiased."""
+    return smooth(0.5 - 0.25, 0.5 + 0.25, blur(mask, px) * (1 + px * 0.9))
+
+
+def badge(text, colour, seed):
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    c = (N - 1) / 2
+    dx, dy = xx - c, yy - c
+    r = np.sqrt(dx * dx + dy * dy)
+    ux, uy = dx / np.maximum(r, 1e-3), dy / np.maximum(r, 1e-3)
+    aa = 0.75  # edge softness in supersampled pixels
+
+    Ro = 31.0 * S  # outer edge of the ring
+    Ri = Ro - 5.6 * S  # inner edge of the ring
+    col = np.array(colour, np.float32) / 255
+
+    rgb = np.zeros((N, N, 3), np.float32)
+
+    # --- enamel -------------------------------------------------------------------------
+    cl = clouds(seed)
+    # glow sits a little below centre, behind the letters
+    g = np.sqrt(dx * dx + (dy - 2 * S) ** 2) / Ri
+    glow = np.clip(1 - g, 0, 1) ** 1.25
+    tone = 0.16 + 0.80 * glow
+    tone = tone * (0.55 + 0.90 * cl)  # painted, uneven
+    deep = col * np.array([0.55, 0.5, 0.6], np.float32)  # edges lean darker and cooler
+    enamel = deep[None, None, :] * 0.35 + (col[None, None, :] - deep[None, None, :] * 0.35) * tone[..., None]
+    # hot core: pushes toward a lighter tint of the colour at the very centre
+    core = (np.clip(1 - g * 1.5, 0, 1) ** 2 * (0.6 + 0.4 * cl))[..., None]
+    enamel = enamel + (1 - enamel) * core * 0.30
+    # the ring's shadow falls on the enamel from the top left
+    sh = np.sqrt((dx - LIGHT[0] * 3.0 * S) ** 2 + (dy - LIGHT[1] * 3.0 * S) ** 2)
+    shadow = smooth(Ri - 6.5 * S, Ri + 0.5 * S, sh)
+    enamel = enamel * (1 - 0.66 * shadow[..., None])
+    # and a faint bounce of light along the bottom right rim
+    bounce = smooth(Ri - 3.5 * S, Ri, r) * np.clip(-(ux * LIGHT[0] + uy * LIGHT[1]), 0, 1)
+    enamel = enamel + col[None, None, :] * (0.28 * bounce[..., None])
+    rgb[:] = enamel
+
+    # --- gold ring ----------------------------------------------------------------------
+    t = np.clip((r - Ri) / (Ro - Ri), 0, 1)
+    # rounded profile with a flat-ish top: normal leans out at the rim, in at the bore
+    lean = -np.cos(np.pi * t) * 0.92
+    nz = np.sqrt(np.clip(1 - lean * lean, 0, 1))
+    nx, ny = ux * lean, uy * lean
+    diff = np.clip(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0, 1)
+    half = LIGHT + np.array([0, 0, 1.0])
+    half = half / np.linalg.norm(half)
+    spec = np.clip(nx * half[0] + ny * half[1] + nz * half[2], 0, 1) ** 28
+    rng = np.random.default_rng(seed + 99)
+    ang = np.arctan2(dy, dx)
+    # hand-hammered: brightness wanders slowly around the ring
+    waves = sum(a * np.sin(k * ang + p) for a, k, p in zip((0.07, 0.05, 0.04), (3, 7, 13), rng.random(3) * 6.28))
+    gold_dark = np.array([0.30, 0.17, 0.04], np.float32)
+    gold_mid = np.array([0.86, 0.62, 0.20], np.float32)
+    gold_hot = np.array([1.0, 0.95, 0.70], np.float32)
+    shade = np.clip(0.12 + 1.05 * diff + waves, 0, 1.2)[..., None]
+    ring = gold_dark + (gold_mid - gold_dark) * shade
+    ring = ring + (gold_hot - ring) * np.clip(spec * 0.95, 0, 1)[..., None]
+    # the enamel colour reflects faintly in the bore of the ring
+    ring = ring + col[None, None, :] * (0.22 * smooth(0.45, 0.0, t) * (1 - diff))[..., None]
+    # dark seams at both edges
+    seam = np.maximum(smooth(1.4 * S, 0.2 * S, np.abs(r - Ri)), smooth(1.3 * S, 0.2 * S, np.abs(r - Ro)))
+    ring = ring * (1 - 0.72 * seam[..., None])
+    ring_a = smooth(Ri - aa, Ri + aa, r)
+    rgb = rgb * (1 - ring_a[..., None]) + ring * ring_a[..., None]
+
+    # --- letters ------------------------------------------------------------------------
+    inner = 2 * Ri
+    mask = letters(text, inner * (0.80 if len(text) < 3 else 0.86), inner * 0.52)
+    outline = grow(mask, 1.45 * S)
+    inside = smooth(Ri + aa, Ri - aa, r)
+    # coloured halo, then a soft drop shadow, both only on the enamel
+    halo = blur(outline, 3.2 * S) * inside
+    rgb = rgb + (col * 0.5 + 0.5)[None, None, :] * (halo * 0.34)[..., None]
+    drop = np.roll(np.roll(blur(outline, 1.6 * S), int(1.3 * S), axis=0), int(0.8 * S), axis=1) * inside
+    rgb = rgb * (1 - 0.82 * drop[..., None])
+    edge = np.array([0.085, 0.045, 0.012], np.float32)
+    oa = (outline * inside)[..., None]
+    rgb = rgb * (1 - oa) + edge * oa
+    # face: cream at the top to deep amber at the bottom, chiselled by a top-left light
+    ys = np.where(mask.max(axis=1) > 0.5)[0]
+    top, bot = ys.min(), ys.max()
+    v = np.clip((yy - top) / max(1, bot - top), 0, 1)
+    face_top = np.array([1.0, 0.95, 0.72], np.float32)
+    face_mid = np.array([0.99, 0.78, 0.30], np.float32)
+    face_bot = np.array([0.80, 0.50, 0.13], np.float32)
+    v3 = v[..., None]
+    face = np.where(v3 < 0.5, face_top + (face_mid - face_top) * (v3 * 2), face_mid + (face_bot - face_mid) * (v3 * 2 - 1))
+    hmap = blur(mask, 1.5 * S)
+    gy, gx = np.gradient(hmap)
+    k = 1.5 * S * 2.2
+    lit = -(gx * LIGHT[0] + gy * LIGHT[1]) * k  # + on edges facing the light
+    face = face + (1 - face) * np.clip(lit, 0, 1)[..., None] * 0.85
+    face = face * (1 - np.clip(-lit, 0, 1)[..., None] * 0.62)
+    # a thin sheen line across the upper third, like polished metal
+    sheen = np.exp(-(((v - 0.30) / 0.10) ** 2)) * 0.16
+    face = face + (1 - face) * sheen[..., None]
+    ma = mask[..., None]
+    rgb = rgb * (1 - ma) + face * ma
+
+    # --- alpha, with a thin dark keyline so it holds on any background -------------------
+    alpha = smooth(Ro + 0.9 * S + aa, Ro + 0.9 * S - aa, r)
+    key = smooth(Ro - 0.2 * S, Ro + 0.5 * S, r)[..., None]
+    rgb = rgb * (1 - key) + np.array([0.05, 0.03, 0.01], np.float32) * key
+
+    rgb = np.clip(rgb, 0, 1)
+    # downsample premultiplied, then un-premultiply and bleed colour under the clear pixels
+    pm = np.dstack([rgb * alpha[..., None], alpha])
+    im = Image.fromarray((pm * 255 + 0.5).astype(np.uint8), "RGBA").resize((OUT, OUT), Image.LANCZOS)
+    a = np.asarray(im, np.float32) / 255
+    al = a[..., 3:4]
+    out = np.where(al > 0.004, a[..., :3] / np.maximum(al, 0.004), np.array([0.05, 0.03, 0.01], np.float32))
+    res = np.dstack([np.clip(out, 0, 1), al])
+    return Image.fromarray((res * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/badge"
+    os.makedirs(out, exist_ok=True)
+    ims = []
+    for i, (name, colour) in enumerate(BADGES.items()):
+        im = badge(name, colour, 7 + i * 13)
+        im.save(os.path.join(out, "badge_%s.png" % name))
+        im.save(os.path.join(out, "badge_%s.tga" % name))
+        ims.append(im)
+    # preview: full size, then the sizes the game shows them at, on a dark tile
+    sizes = (64, 32, 24, 20)
+    pv = Image.new("RGBA", (len(ims) * 84 + 16, 190), (22, 18, 14, 255))
+    for i, im in enumerate(ims):
+        y = 10
+        for s in sizes:
+            pv.alpha_composite(im.resize((s, s), Image.LANCZOS), (16 + i * 84 + (64 - s) // 2, y))
+            y += s + 12
+    pv.resize((pv.width * 3, pv.height * 3), Image.NEAREST).save(os.path.join(out, "preview.png"))
+
+
+main()

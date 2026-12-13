@@ -71,17 +71,20 @@ def letters(text, width, height):
         if w * squeeze <= width and h <= height:
             break
         size -= 2
-    im = Image.new("L", (N, N), 0)
+    # drawn on a canvas wide enough for the letters before they are squeezed (they can be wider
+    # than the badge then), so nothing is cut off at the sides
+    wide = max(N, int(w) + 4 * S)
+    im = Image.new("L", (wide, N), 0)
     d = ImageDraw.Draw(im)
-    x0 = (N - w) / 2
+    x0 = (wide - w) / 2
     y0 = (N - h) / 2 - t
     for dx, ch in xs:
         d.text((x0 + dx, y0), ch, font=f, fill=255)
     if squeeze != 1:
-        narrow = im.resize((int(N * squeeze), N), Image.LANCZOS)
-        im = Image.new("L", (N, N), 0)
-        im.paste(narrow, ((N - narrow.width) // 2, 0))
-    return np.asarray(im, np.float32) / 255
+        im = im.resize((int(round(wide * squeeze)), N), Image.LANCZOS)
+    out = Image.new("L", (N, N), 0)
+    out.paste(im, ((N - im.width) // 2, 0))
+    return np.asarray(out, np.float32) / 255
 
 
 def grow(mask, px):
@@ -130,8 +133,14 @@ def badge(text):
 
     # --- letters ------------------------------------------------------------------------
     inner = 2 * Ri
-    mask = letters(text, inner * (0.74 if len(text) < 3 else 0.80), inner * 0.50)
-    outline = grow(mask, 1.45 * S)
+    # as wide as fits with the outline clear of the disc's edge
+    budget = 0.80
+    while True:
+        mask = letters(text, inner * budget, inner * 0.50)
+        outline = grow(mask, 1.45 * S)
+        if (outline * (r > Ri - 3.0 * S)).max() < 0.02:
+            break
+        budget -= 0.02
     inside = smooth(Ri + aa, Ri - aa, r)
     # coloured halo, then a soft drop shadow, both only on the enamel
     halo = blur(outline, 3.2 * S) * inside

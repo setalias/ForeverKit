@@ -1,6 +1,6 @@
 # Paints the family's lettered badges: media/badge_<initials>.tga (64x64, 32-bit).
-# One shared look: beveled gold ring, heavy gold letters, and the same enamel on every badge,
-# half Alliance blue and half Horde red.
+# One shared look: heavy gold letters on a painted disc, half Alliance blue and half Horde red.
+# No ring: the disc darkens toward its own edge.
 # Font: Bevan (SIL OFL 1.1, only the painted letters ship, not the font):
 #   curl -sSL -o /tmp/fonts/Bevan.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/bevan/Bevan-Regular.ttf"
 # Run: python3 tools/make-badges.py [out dir]   (default /tmp/badge/; copy the .tga files to media/)
@@ -98,8 +98,8 @@ def badge(text):
     ux, uy = dx / np.maximum(r, 1e-3), dy / np.maximum(r, 1e-3)
     aa = 0.75  # edge softness in supersampled pixels
 
-    Ro = 31.0 * S  # outer edge of the ring
-    Ri = Ro - 5.6 * S  # inner edge of the ring
+    Ro = 31.0 * S  # edge of the disc
+    Ri = Ro
     # which side of the dividing line: 0 = Alliance blue, 1 = Horde red, blended over a soft edge
     slant = np.tan(np.radians(TILT))
     side = smooth(-1.1 * S, 1.1 * S, dx + dy * slant)[..., None]
@@ -119,49 +119,18 @@ def badge(text):
     # hot core: pushes toward a lighter tint of the colour at the very centre
     core = (np.clip(1 - g * 1.5, 0, 1) ** 2 * (0.6 + 0.4 * cl))[..., None]
     enamel = enamel + (1 - enamel) * core * 0.22
-    # the ring's shadow falls on the enamel from the top left
-    sh = np.sqrt((dx - LIGHT[0] * 3.0 * S) ** 2 + (dy - LIGHT[1] * 3.0 * S) ** 2)
-    shadow = smooth(Ri - 6.5 * S, Ri + 0.5 * S, sh)
-    enamel = enamel * (1 - 0.58 * shadow[..., None])
-    # and a faint bounce of light along the bottom right rim
-    bounce = smooth(Ri - 3.5 * S, Ri, r) * np.clip(-(ux * LIGHT[0] + uy * LIGHT[1]), 0, 1)
-    enamel = enamel + col * (0.28 * bounce[..., None])
+    # domed: the paint darkens toward the edge, more on the side away from the light
+    away = np.clip(-(ux * LIGHT[0] + uy * LIGHT[1]), -1, 1) * 0.5 + 0.5  # 0 facing the light, 1 away
+    rim = smooth(Ri - 6.5 * S, Ri, r)
+    enamel = enamel * (1 - (0.34 + 0.30 * away) * rim)[..., None]
     # the two paints meet in a slightly darker line
     meet = smooth(2.2 * S, 0.0, np.abs(dx + dy * slant))[..., None]
     enamel = enamel * (1 - 0.30 * meet)
     rgb[:] = enamel
 
-    # --- gold ring ----------------------------------------------------------------------
-    t = np.clip((r - Ri) / (Ro - Ri), 0, 1)
-    # rounded profile with a flat-ish top: normal leans out at the rim, in at the bore
-    lean = -np.cos(np.pi * t) * 0.92
-    nz = np.sqrt(np.clip(1 - lean * lean, 0, 1))
-    nx, ny = ux * lean, uy * lean
-    diff = np.clip(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2], 0, 1)
-    half = LIGHT + np.array([0, 0, 1.0])
-    half = half / np.linalg.norm(half)
-    spec = np.clip(nx * half[0] + ny * half[1] + nz * half[2], 0, 1) ** 28
-    rng = np.random.default_rng(seed + 99)
-    ang = np.arctan2(dy, dx)
-    # hand-hammered: brightness wanders slowly around the ring
-    waves = sum(a * np.sin(k * ang + p) for a, k, p in zip((0.07, 0.05, 0.04), (3, 7, 13), rng.random(3) * 6.28))
-    gold_dark = np.array([0.30, 0.17, 0.04], np.float32)
-    gold_mid = np.array([0.86, 0.62, 0.20], np.float32)
-    gold_hot = np.array([1.0, 0.95, 0.70], np.float32)
-    shade = np.clip(0.12 + 1.05 * diff + waves, 0, 1.2)[..., None]
-    ring = gold_dark + (gold_mid - gold_dark) * shade
-    ring = ring + (gold_hot - ring) * np.clip(spec * 0.95, 0, 1)[..., None]
-    # the enamel colour reflects faintly in the bore of the ring
-    ring = ring + col * (0.22 * smooth(0.45, 0.0, t) * (1 - diff))[..., None]
-    # dark seams at both edges
-    seam = np.maximum(smooth(1.4 * S, 0.2 * S, np.abs(r - Ri)), smooth(1.3 * S, 0.2 * S, np.abs(r - Ro)))
-    ring = ring * (1 - 0.72 * seam[..., None])
-    ring_a = smooth(Ri - aa, Ri + aa, r)
-    rgb = rgb * (1 - ring_a[..., None]) + ring * ring_a[..., None]
-
     # --- letters ------------------------------------------------------------------------
     inner = 2 * Ri
-    mask = letters(text, inner * (0.80 if len(text) < 3 else 0.86), inner * 0.52)
+    mask = letters(text, inner * (0.74 if len(text) < 3 else 0.80), inner * 0.50)
     outline = grow(mask, 1.45 * S)
     inside = smooth(Ri + aa, Ri - aa, r)
     # coloured halo, then a soft drop shadow, both only on the enamel

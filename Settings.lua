@@ -1848,28 +1848,40 @@ function Window:LayoutNav()
 		return
 	end
 	local page = not self.searching and self.current and self.pages[self.current] or nil
-	-- A window that lists several addons shows only the open one's pages.
+	-- A window that lists several addons: the host's pages, and the open guest's under its heading.
 	local openGroup = self.folding and self:OpenGroup() or nil
 	local y, used, group = 4, 0, nil
-	-- The addon's name and its power button go under the pages, not over them (sandy 2026-12-16):
-	-- the first heading of a window, and every heading of a window that lists several addons
-	-- (the open addon's pages on top, the addons to pick from below). Later headings of a
-	-- one-addon window are labels over their pages and stay where they are.
-	local foot, first = {}, true
+	-- The window's first heading is the addon you are in (sandy 2026-12-16): with a power button
+	-- it goes under everything else, name beside the button; without one it is not shown at all.
+	-- In a window that lists several addons the host's pages always show, and each guest's
+	-- heading follows below them, with its pages under it while it is the open one. Later
+	-- headings of a one-addon window are labels over their pages.
+	local foot, first, host = nil, true, nil
 	for _, it in ipairs(self.navItems) do
-		if it.group and (first or self.folding) then
-			group, first = it.group, false
-			foot[#foot + 1] = it
+		if it.group and first then
+			group, first, host = it.group, false, it.group
+			if it.power then
+				foot = it
+			else
+				(it.head and it.head.button or it.heading):Hide()
+			end
 		elseif it.group then
 			group = it.group
-			it.heading:ClearAllPoints()
-			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+			y = y + (self.folding and 6 or 0)
+			if it.head then
+				it.head.button:ClearAllPoints()
+				it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
+				it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
+			else
+				it.heading:ClearAllPoints()
+				it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+			end
 			if it.power then
 				it.power:ClearAllPoints()
 				it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
 			end
 			y = y + 32
-		elseif self.folding and group ~= openGroup then
+		elseif self.folding and group ~= openGroup and group ~= host then
 			it.button:Hide()
 		else
 			it.button:Show()
@@ -1893,8 +1905,9 @@ function Window:LayoutNav()
 			end
 		end
 	end
-	y = y + (#foot > 0 and 6 or 0)
-	for _, it in ipairs(foot) do
+	if foot then
+		local it = foot
+		y = y + 6
 		if it.head then
 			it.head.button:ClearAllPoints()
 			it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
@@ -1903,10 +1916,8 @@ function Window:LayoutNav()
 			it.heading:ClearAllPoints()
 			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
 		end
-		if it.power then
-			it.power:ClearAllPoints()
-			it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
-		end
+		it.power:ClearAllPoints()
+		it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
 		y = y + 32
 	end
 	for i = used + 1, #self.outline do

@@ -1851,25 +1851,19 @@ function Window:LayoutNav()
 	-- A window that lists several addons shows only the open one's pages.
 	local openGroup = self.folding and self:OpenGroup() or nil
 	local y, used, group = 4, 0, nil
-	-- A window with one heading only (one addon, no page groups): the addon's name and its power
-	-- button go under the pages, not over them (sandy 2026-12-16).
-	local groups, foot = 0, nil
+	-- The addon's name and its power button go under the pages, not over them (sandy 2026-12-16):
+	-- the first heading of a window, and every heading of a window that lists several addons
+	-- (the open addon's pages on top, the addons to pick from below). Later headings of a
+	-- one-addon window are labels over their pages and stay where they are.
+	local foot, first = {}, true
 	for _, it in ipairs(self.navItems) do
-		groups = groups + (it.group and 1 or 0)
-	end
-	for _, it in ipairs(self.navItems) do
-		if it.group and groups == 1 and not self.folding then
-			group, foot = it.group, it
+		if it.group and (first or self.folding) then
+			group, first = it.group, false
+			foot[#foot + 1] = it
 		elseif it.group then
 			group = it.group
-			if it.head then
-				it.head.button:ClearAllPoints()
-				it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
-				it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
-			else
-				it.heading:ClearAllPoints()
-				it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
-			end
+			it.heading:ClearAllPoints()
+			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
 			if it.power then
 				it.power:ClearAllPoints()
 				it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
@@ -1899,13 +1893,19 @@ function Window:LayoutNav()
 			end
 		end
 	end
-	if foot then
-		y = y + 6
-		foot.heading:ClearAllPoints()
-		foot.heading:SetPoint("TOPLEFT", 18, -(y + 12))
-		if foot.power then
-			foot.power:ClearAllPoints()
-			foot.power:SetPoint("TOPRIGHT", -7, -(y + 3))
+	y = y + (#foot > 0 and 6 or 0)
+	for _, it in ipairs(foot) do
+		if it.head then
+			it.head.button:ClearAllPoints()
+			it.head.button:SetPoint("TOPLEFT", 0, -(y + 1))
+			it.head.button:SetPoint("TOPRIGHT", -1, -(y + 1))
+		else
+			it.heading:ClearAllPoints()
+			it.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+		end
+		if it.power then
+			it.power:ClearAllPoints()
+			it.power:SetPoint("TOPRIGHT", -7, -(y + 3))
 		end
 		y = y + 32
 	end

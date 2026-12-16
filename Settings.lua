@@ -76,19 +76,27 @@ local HEAD_ICON = 16 -- an addon's icon beside its heading, in a window that lis
 -- Font sizes, close to EllesmereUI's scale (sandy 2026-12-06: ours read too large).
 local F = { title = 18, subtitle = 11, nav = 12, heading = 12, label = 12, note = 10, section = 10, button = 11 }
 
--- Colors: dark leather, gold trim, toxic green accent.
-local BASE = {
-	bg = { 0.075, 0.058, 0.043, 0.97 },
-	panel = { 0.11, 0.085, 0.06, 1 },
-	box = { 0.04, 0.03, 0.02, 1 },
-	row = { 1, 0.9, 0.7, 0.035 },
-	line = { 1, 0.9, 0.7, 0.08 },
-	border = { 0.36, 0.28, 0.18, 1 },
-	gold = { 0.95, 0.76, 0.35, 1 },
+-- Colors: night violet and gold, the palette TransmuteReminder's window was first drawn in (sandy
+-- 2026-12-16: every addon's window looks like that one). Cool and nearly black, so the painted
+-- banners and the gold stand out. accent is each addon's to use for its own marks; the kit's own
+-- controls are gold.
+-- The table an older copy of the kit made is kept and refilled: an addon that loaded before this
+-- copy already holds it ("local C = Kit.COLORS"), and its windows change with everyone else's.
+local BASE = type(Kit.COLORS) == "table" and Kit.COLORS or {}
+for name, color in pairs({
+	bg = { 0.067, 0.055, 0.094, 0.97 },
+	panel = { 0.098, 0.082, 0.137, 1 },
+	box = { 0.04, 0.03, 0.06, 1 },
+	row = { 1, 1, 1, 0.03 },
+	line = { 1, 1, 1, 0.08 },
+	border = { 0.32, 0.27, 0.40, 1 },
+	gold = { 1, 0.80, 0.30, 1 },
 	accent = { 0.36, 0.62, 0.30, 1 },
-	text = { 0.93, 0.90, 0.85, 1 },
-	dim = { 0.62, 0.57, 0.50, 1 },
-}
+	text = { 0.92, 0.90, 0.95, 1 },
+	dim = { 0.60, 0.57, 0.66, 1 },
+}) do
+	BASE[name] = color
+end
 Kit.COLORS = BASE
 
 -- The palette in use. A window may bring its own (opts.colors); it is the theme while that
@@ -263,7 +271,7 @@ local function FlatButton(parent, label, width, onClick)
 	local b = CreateFrame("Button", nil, parent)
 	b:SetSize(width, 26)
 	Tex(b, C.panel):SetAllPoints()
-	Gradient(b, "VERTICAL", { 0, 0, 0, 0.35 }, { 1, 0.9, 0.7, 0.04 }, "BACKGROUND", 1):SetAllPoints()
+	Gradient(b, "VERTICAL", { 0, 0, 0, 0.35 }, { 1, 1, 1, 0.04 }, "BACKGROUND", 1):SetAllPoints()
 	local paint = Outline(b, C.border)
 	b.label = Text(b, F.button, C.text)
 	b.label:SetPoint("CENTER")
@@ -394,7 +402,7 @@ local function SliderControl(parent, min, max, step, get, set, format)
 	sl:SetMinMaxValues(min, max)
 	sl:SetValueStep(step)
 	sl:SetObeyStepOnDrag(true)
-	local track = Tex(sl, { 1, 0.9, 0.7, 0.14 })
+	local track = Tex(sl, { 1, 1, 1, 0.12 })
 	track:SetHeight(4)
 	track:SetPoint("LEFT")
 	track:SetPoint("RIGHT")
@@ -1465,7 +1473,7 @@ function Window:NavButton(nav, def)
 	bar:SetWidth(2)
 	bar:SetPoint("TOPLEFT")
 	bar:SetPoint("BOTTOMLEFT")
-	local hover = Fade(b, { 1, 0.9, 0.7, 0.07 })
+	local hover = Fade(b, { 1, 1, 1, 0.06 })
 	hover:SetPoint("TOPLEFT")
 	hover:SetPoint("BOTTOMLEFT")
 	hover:Hide()
@@ -1677,7 +1685,7 @@ end
 function Window:HeadButton(nav, def)
 	local b = CreateFrame("Button", nil, nav)
 	b:SetHeight(30)
-	local hover = Fade(b, { 1, 0.9, 0.7, 0.07 })
+	local hover = Fade(b, { 1, 1, 1, 0.06 })
 	hover:SetPoint("TOPLEFT")
 	hover:SetPoint("BOTTOMLEFT")
 	hover:Hide()

@@ -17,6 +17,7 @@ This repository is the master copy. Never edit the kit inside an addon.
 | `TextWindow.lua` | A copyable text window (`Kit.NewTextWindow`), built on the panel. |
 | `Minimap.lua` | The minimap button (`Kit.NewMinimapButton`). |
 | `media/` | The kit's textures. |
+| `tools/make-banner.py` | Cuts an addon's painted banner into the picture its settings header shows (`media/banner.tga`): no box, glows kept. One recipe per addon, in the script. |
 | `LibStub/` | The library version stub (public domain), shipped beside the kit. |
 
 Load order in an addon's TOC: `Libs\LibStub\LibStub.lua`, then `Kit.lua`, `Items.lua`, `Settings.lua`,

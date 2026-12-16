@@ -1851,8 +1851,16 @@ function Window:LayoutNav()
 	-- A window that lists several addons shows only the open one's pages.
 	local openGroup = self.folding and self:OpenGroup() or nil
 	local y, used, group = 4, 0, nil
+	-- A window with one heading only (one addon, no page groups): the addon's name and its power
+	-- button go under the pages, not over them (sandy 2026-12-16).
+	local groups, foot = 0, nil
 	for _, it in ipairs(self.navItems) do
-		if it.group then
+		groups = groups + (it.group and 1 or 0)
+	end
+	for _, it in ipairs(self.navItems) do
+		if it.group and groups == 1 and not self.folding then
+			group, foot = it.group, it
+		elseif it.group then
 			group = it.group
 			if it.head then
 				it.head.button:ClearAllPoints()
@@ -1890,6 +1898,16 @@ function Window:LayoutNav()
 				y = y + 6
 			end
 		end
+	end
+	if foot then
+		y = y + 6
+		foot.heading:ClearAllPoints()
+		foot.heading:SetPoint("TOPLEFT", 18, -(y + 12))
+		if foot.power then
+			foot.power:ClearAllPoints()
+			foot.power:SetPoint("TOPRIGHT", -7, -(y + 3))
+		end
+		y = y + 32
 	end
 	for i = used + 1, #self.outline do
 		self.outline[i].button:Hide()

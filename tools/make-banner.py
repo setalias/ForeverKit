@@ -41,6 +41,7 @@ BANNERS = {
     "packyerbags": dict(mode="dark", lo=0.08, hi=0.38, core=0.26, subject=0.30, deep=0.11, feather=(0.02, 0.03, 0.03, 0.03)),
     "permapet": dict(mode="dark", lo=0.09, hi=0.38, core=0.34, floor=(0.03, 0.06, 0.10),
                          feather=(0.02, 0.03, 0.03, 0.12)),
+    "baleen": dict(mode="dark", lo=0.10, hi=0.42, core=0.26, subject=0.37, deep=0.12, feather=(0.02, 0.03, 0.03, 0.03)),
     "gofish": dict(mode="scene", lo=0.16, hi=0.60, feather=(0.04, 0.08, 0.02, 0.07)),
     "fullsend": dict(mode="clear", air=0.04),
     "panicprotocol": dict(mode="clear", air=0.03, src="media/art/logo.png", out="media/logo.tga"),

@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 OUT = 64
-ICONS = ("BN", "PYB", "PP", "TR", "FS", "GS", "GF", "PET", "BL", "MS")
+ICONS = ("BN", "PYB", "PP", "TR", "FS", "GS", "GF", "PET", "BL", "MS", "LS")
 PAD = 0.045  # black kept around the subject, as a fraction of the cropped square
 
 

@@ -88,11 +88,30 @@ def arrow(d, y, right):
     d.polygon([(px if right else N - px, py) for px, py in pts], fill=255)
 
 
-# BagsNasty, Verdicts: keep it or throw it away.
+# BagsNasty, Verdicts: a judge's gavel.
+WOOD, CREAM = ((214, 146, 84), (128, 72, 34)), ((255, 246, 220), (222, 196, 150))
+
+
+def block(im, x, y, x2, y2, r, colors, edge=16):
+    paint(im, mask(lambda d: d.rounded_rectangle((x, y, x2, y2), r, fill=255)), colors, edge)
+
+
 im = new()
-put(im, art("bagsnasty/media/trash.tga"), (226, 222, 280, 280))
-put(im, art("bagsnasty/media/keep.tga"), (4, 6, 350, 330))
+block(im, 60, 436, 330, 492, 20, WOOD)
+gavel = new()
+block(gavel, 236, 226, 276, 520, 18, WOOD)
+block(gavel, 132, 96, 380, 236, 18, WOOD)
+block(gavel, 96, 78, 158, 254, 20, GOLD, 14)
+block(gavel, 354, 78, 416, 254, 20, GOLD, 14)
+im.alpha_composite(ImageChops.offset(gavel.rotate(48, Image.BICUBIC, center=(256, 180)), -20, 20))
 save(im, "bagsnasty/media/page-verdicts.tga")
+
+# FullSend, Mail list: an envelope. It sits in the kit, because FullSend has no media folder inside BagsNasty.
+im = new()
+block(im, 22, 104, 490, 410, 36, CREAM)
+paint(im, mask(lambda d: d.line([(44, 128), (256, 290), (468, 128)], fill=255, width=26, joint="curve")),
+      ((150, 104, 62), (120, 76, 40)), 0, False)
+save(im, "foreverkit/media/mail.tga")
 
 # PackYerBags, Swap window: one goes, one comes.
 im = new()

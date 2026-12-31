@@ -2,6 +2,7 @@
 """Draws the settings menu's page icons that show an addon's own things (a key cap, the popup) and writes them into the addon checkouts beside this one, as 64 px TGAs. Shapes are bold, with a dark
 edge like the bag marks, because the menu's list shows them at about 20 px.
 Usage: tools/make-pageicons.py            (needs Pillow and numpy)"""
+import math
 import os
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -165,9 +166,80 @@ bell = mask(lambda d: (d.ellipse((222, 24, 290, 92), fill=255), d.pieslice((128,
 paint(im, bell, GOLD)
 save(im, "transmutereminder/media/page-bell.tga")
 
-# The kit's bullet for pages without a picture: white, the menu colors it. 16 px, as it shows at about 8.
-im = Image.new("L", (N, N), 0)
-ImageDraw.Draw(im).ellipse((32, 32, 480, 480), fill=255)
-white = Image.new("L", (16, 16), 255)
-path = os.path.join(ROOT, "foreverkit/media/bullet.tga")
-Image.merge("RGBA", [white] * 3 + [im.resize((16, 16), Image.LANCZOS)]).save(path)
+# The pages that are about settings more than about a thing: an eye, an i, a bag giving something up, a padlock,
+# a brush, a mouse and a gear.
+BLUE, STEEL = ((120, 190, 255), (25, 95, 200)), ((225, 228, 232), (135, 142, 152))
+PURPLE = ((210, 130, 255), (120, 40, 190))
+
+
+def shape(im, f, colors, edge=16, rim=True):
+    paint(im, mask(f), colors, edge, rim)
+
+
+def circle(x, y, r):
+    return lambda d: d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+
+
+# BagsNasty, Display.
+im = new()
+lens = ImageChops.multiply(mask(circle(256, 376, 276)), mask(circle(256, 136, 276)))
+paint(im, lens, WHITE)
+shape(im, circle(256, 256, 98), BLUE, 8)
+shape(im, circle(256, 256, 44), ((30, 30, 40), (0, 0, 0)), 0, False)
+shape(im, circle(290, 212, 22), WHITE, 0, False)
+save(im, "bagsnasty/media/page-display.tga")
+
+# Help, in the kit: several addons have the page.
+im = new()
+shape(im, circle(256, 256, 222), BLUE)
+shape(im, lambda d: (d.ellipse((218, 106, 294, 182), fill=255), d.rounded_rectangle((222, 214, 290, 406), 20, fill=255)), WHITE, 0, False)
+save(im, "foreverkit/media/info.tga")
+
+# PackYerBags, What can be offered.
+bag = new()
+shape(bag, lambda d: d.arc((166, 24, 346, 220), 180, 360, fill=255, width=36), WOOD)
+block(bag, 60, 130, 452, 470, 84, WOOD)
+block(bag, 60, 130, 452, 280, 70, ((236, 176, 112), (170, 104, 54)), 10)
+block(bag, 222, 240, 290, 324, 16, GOLD, 10)
+im = new()
+put(im, bag, (0, 90, 420, 420))
+shape(im, lambda d: d.polygon([(384, 6), (504, 150), (428, 150), (428, 300), (340, 300), (340, 150), (264, 150)], fill=255), GOLD)
+save(im, "packyerbags/media/page-offer.tga")
+
+# PackYerBags, Never offer.
+im = new()
+bow = mask(lambda d: (d.ellipse((132, 24, 380, 272), fill=255), d.rectangle((132, 148, 380, 260), fill=255)))
+hole = mask(lambda d: (d.ellipse((190, 82, 322, 214), fill=255), d.rectangle((190, 148, 322, 270), fill=255)))
+paint(im, ImageChops.subtract(bow, hole), WHITE)
+block(im, 76, 226, 436, 488, 44, GOLD)
+shape(im, lambda d: (d.ellipse((218, 294, 294, 370), fill=255), d.polygon([(242, 350), (270, 350), (286, 436), (226, 436)], fill=255)), BROWN, 0, False)
+save(im, "packyerbags/media/page-never.tga")
+
+# TransmuteReminder, Look.
+im = new()
+block(im, 228, -10, 284, 250, 26, WOOD)
+block(im, 206, 230, 306, 310, 14, STEEL)
+shape(im, lambda d: d.polygon([(200, 308), (312, 308), (326, 390), (256, 520), (186, 390)], fill=255), PURPLE)
+save(im.rotate(-42, Image.BICUBIC), "transmutereminder/media/page-look.tga")
+
+# TransmuteReminder, Clicks and more.
+im = new()
+case = mask(lambda d: d.rounded_rectangle((108, 24, 404, 488), 148, fill=255))
+paint(im, case, WHITE)
+paint(im, ImageChops.multiply(case, mask(lambda d: d.rectangle((100, 20, 246, 214), fill=255))), GOLD, 0)
+shape(im, lambda d: (d.line([(108, 220), (404, 220)], fill=255, width=16), d.line([(256, 24), (256, 220)], fill=255, width=16)),
+      ((60, 50, 44), (40, 32, 28)), 0, False)
+save(im, "transmutereminder/media/page-clicks.tga")
+
+
+# LootScooper, Options.
+def teeth(d):
+    d.ellipse((92, 92, 420, 420), fill=255)
+    for i in range(8):
+        c, s = math.cos(math.pi / 4 * i), math.sin(math.pi / 4 * i)
+        d.polygon([(256 + c * r - s * w, 256 + s * r + c * w) for r, w in ((140, 56), (236, 38), (236, -38), (140, -56))], fill=255)
+
+
+im = new()
+paint(im, ImageChops.subtract(mask(teeth), mask(circle(256, 256, 70))), STEEL)
+save(im, "lootscooper/media/page-options.tga")

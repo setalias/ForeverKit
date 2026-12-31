@@ -166,8 +166,8 @@ bell = mask(lambda d: (d.ellipse((222, 24, 290, 92), fill=255), d.pieslice((128,
 paint(im, bell, GOLD)
 save(im, "transmutereminder/media/page-bell.tga")
 
-# The pages that are about settings more than about a thing: an eye, an i, a bag giving something up, a padlock,
-# a brush, a mouse and a gear.
+# The pages that are about settings more than about a thing: a tooltip, a book, a bag giving something up,
+# a padlock, a painter's palette, the mouse pointer and a gear.
 BLUE, STEEL = ((120, 190, 255), (25, 95, 200)), ((225, 228, 232), (135, 142, 152))
 PURPLE = ((210, 130, 255), (120, 40, 190))
 
@@ -180,20 +180,25 @@ def circle(x, y, r):
     return lambda d: d.ellipse((x - r, y - r, x + r, y + r), fill=255)
 
 
-# BagsNasty, Display.
+# BagsNasty, Display: a tooltip with its verdict.
 im = new()
-lens = ImageChops.multiply(mask(circle(256, 376, 276)), mask(circle(256, 136, 276)))
-paint(im, lens, WHITE)
-shape(im, circle(256, 256, 98), BLUE, 8)
-shape(im, circle(256, 256, 44), ((30, 30, 40), (0, 0, 0)), 0, False)
-shape(im, circle(290, 212, 22), WHITE, 0, False)
+plate(im, (14, 66, 484, 380), 52)
+put(im, art("bagsnasty/media/keep.tga"), (52, 112, 130, 120))
+line(im, (206, 146, 240, 46), GOLD)
+line(im, (64, 268, 384, 42))
+line(im, (64, 344, 270, 42), ((190, 180, 165), (150, 140, 126)))
 save(im, "bagsnasty/media/page-display.tga")
 
 # Help, in the kit: several addons have the page.
 im = new()
-shape(im, circle(256, 256, 222), BLUE)
-shape(im, lambda d: (d.ellipse((218, 106, 294, 182), fill=255), d.rounded_rectangle((222, 214, 290, 406), 20, fill=255)), WHITE, 0, False)
-save(im, "foreverkit/media/info.tga")
+INK = ((160, 120, 80), (130, 90, 54))
+shape(im, lambda d: (d.polygon([(256, 120), (40, 76), (40, 404), (256, 448)], fill=255),
+                     d.polygon([(256, 120), (472, 76), (472, 404), (256, 448)], fill=255)), CREAM)
+shape(im, lambda d: d.line([(256, 120), (256, 448)], fill=255, width=16), INK, 0, False)
+for y in (176, 246, 316):
+    shape(im, lambda d: (d.line([(86, y - 14), (212, y + 12)], fill=255, width=20),
+                         d.line([(426, y - 14), (300, y + 12)], fill=255, width=20)), INK, 0, False)
+save(im, "foreverkit/media/help.tga")
 
 # PackYerBags, What can be offered.
 bag = new()
@@ -217,18 +222,15 @@ save(im, "packyerbags/media/page-never.tga")
 
 # TransmuteReminder, Look.
 im = new()
-block(im, 228, -10, 284, 250, 26, WOOD)
-block(im, 206, 230, 306, 310, 14, STEEL)
-shape(im, lambda d: d.polygon([(200, 308), (312, 308), (326, 390), (256, 520), (186, 390)], fill=255), PURPLE)
-save(im.rotate(-42, Image.BICUBIC), "transmutereminder/media/page-look.tga")
+paint(im, ImageChops.subtract(mask(lambda d: d.ellipse((16, 64, 496, 452), fill=255)),
+                              mask(lambda d: d.ellipse((300, 300, 392, 378), fill=255))), WOOD)
+for (x, y), colors in zip([(120, 200), (214, 128), (330, 134), (410, 220), (130, 310)], [RED, GOLD, GREEN, BLUE, PURPLE]):
+    shape(im, circle(x, y, 42), colors, 5)
+save(im, "transmutereminder/media/page-look.tga")
 
 # TransmuteReminder, Clicks and more.
 im = new()
-case = mask(lambda d: d.rounded_rectangle((108, 24, 404, 488), 148, fill=255))
-paint(im, case, WHITE)
-paint(im, ImageChops.multiply(case, mask(lambda d: d.rectangle((100, 20, 246, 214), fill=255))), GOLD, 0)
-shape(im, lambda d: (d.line([(108, 220), (404, 220)], fill=255, width=16), d.line([(256, 24), (256, 220)], fill=255, width=16)),
-      ((60, 50, 44), (40, 32, 28)), 0, False)
+shape(im, lambda d: d.polygon([(110, 24), (110, 424), (206, 340), (268, 480), (338, 450), (276, 314), (400, 304)], fill=255), WHITE)
 save(im, "transmutereminder/media/page-clicks.tga")
 
 

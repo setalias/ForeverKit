@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the settings menu's page icons that show an addon's own things (a key cap, a marked bag slot, the
-popup) and writes them into the addon checkouts beside this one, as 64 px TGAs. Shapes are bold, with a dark
+"""Draws the settings menu's page icons that show an addon's own things (a key cap, the popup) and writes them into the addon checkouts beside this one, as 64 px TGAs. Shapes are bold, with a dark
 edge like the bag marks, because the menu's list shows them at about 20 px.
 Usage: tools/make-pageicons.py            (needs Pillow and numpy)"""
 import os
@@ -89,15 +88,6 @@ def arrow(d, y, right):
     d.polygon([(px if right else N - px, py) for px, py in pts], fill=255)
 
 
-# BagsNasty, Display: bag slots with their marks.
-im = new()
-for i, mark in enumerate(("away", "sell", None, "trash")):
-    x, y = 14 + i % 2 * 248, 14 + i // 2 * 248
-    plate(im, (x, y, 236, 236), 40)
-    if mark:
-        put(im, art("bagsnasty/media/%s.tga" % mark), (x + 34, y + 34, 168, 168))
-save(im, "bagsnasty/media/page-display.tga")
-
 # BagsNasty, Verdicts: keep it or throw it away.
 im = new()
 put(im, art("bagsnasty/media/trash.tga"), (226, 222, 280, 280))
@@ -109,16 +99,6 @@ im = new()
 paint(im, mask(lambda d: arrow(d, 146, True)), GREEN)
 paint(im, mask(lambda d: arrow(d, 366, False)), RED)
 save(im, "packyerbags/media/page-swap.tga")
-
-# PackYerBags, Never offer: locked in.
-im = new()
-paint(im, ImageChops.subtract(mask(lambda d: (d.ellipse((132, 24, 380, 272), fill=255), d.rectangle((132, 148, 380, 260), fill=255))),
-                              mask(lambda d: (d.ellipse((190, 82, 322, 214), fill=255), d.rectangle((190, 148, 322, 270), fill=255)))),
-      WHITE, 16)
-paint(im, mask(lambda d: d.rounded_rectangle((76, 226, 436, 488), 44, fill=255)), GOLD)
-paint(im, mask(lambda d: (d.ellipse((218, 294, 294, 370), fill=255), d.polygon([(242, 350), (270, 350), (286, 436), (226, 436)], fill=255))),
-      BROWN, 0, False)
-save(im, "packyerbags/media/page-lock.tga")
 
 # LootScooper: the key, the light on the corpse, the popup, the sound.
 im = new()
@@ -157,7 +137,7 @@ paint(im, mask(lambda d: d.polygon([(286, 96), (346, 96), (226, 316), (166, 316)
 save(im, "packyerbags/media/page-commands.tga")
 save(im, "lootscooper/media/page-commands.tga")
 
-# TransmuteReminder: a bell for Notifications, the reminder itself for Look.
+# TransmuteReminder: a bell for Notifications.
 im = new()
 paint(im, mask(lambda d: d.ellipse((204, 384, 308, 488), fill=255)), GOLD)
 bell = mask(lambda d: (d.ellipse((222, 24, 290, 92), fill=255), d.pieslice((128, 66, 384, 322), 180, 360, fill=255),
@@ -166,9 +146,9 @@ bell = mask(lambda d: (d.ellipse((222, 24, 290, 92), fill=255), d.pieslice((128,
 paint(im, bell, GOLD)
 save(im, "transmutereminder/media/page-bell.tga")
 
-im = new()
-plate(im, (8, 96, 496, 320), 56)
-put(im, art("transmutereminder/media/cd_vial.tga"), (36, 124, 230, 264))
-line(im, (284, 186, 176, 44), GOLD)
-line(im, (284, 276, 124, 44))
-save(im, "transmutereminder/media/page-look.tga")
+# The kit's bullet for pages without a picture: white, the menu colors it. 16 px, as it shows at about 8.
+im = Image.new("L", (N, N), 0)
+ImageDraw.Draw(im).ellipse((32, 32, 480, 480), fill=255)
+white = Image.new("L", (16, 16), 255)
+path = os.path.join(ROOT, "foreverkit/media/bullet.tga")
+Image.merge("RGBA", [white] * 3 + [im.resize((16, 16), Image.LANCZOS)]).save(path)

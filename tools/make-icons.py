@@ -71,7 +71,8 @@ def cutout(name):
     small = [np.asarray(Image.fromarray(c, "F").crop(area).resize((OUT, OUT), Image.BOX))
              for c in (rgb[..., 0], rgb[..., 1], rgb[..., 2], alpha.astype(np.float32))]
     a = np.maximum(small[3], 1e-3)
-    out = np.dstack([np.clip(c / a, 0, 1) for c in small[:3]] + [np.clip(small[3], 0, 1)])
+    # brighter than on black, where the dark paint had the contrast to itself
+    out = np.dstack([np.clip(c / a, 0, 1) ** 0.75 for c in small[:3]] + [np.clip(small[3], 0, 1)])
     im = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
     im.save("media/cut_%s.tga" % name)
     return im

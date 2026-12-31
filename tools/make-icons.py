@@ -7,10 +7,12 @@
 # Settings.lua.
 import sys
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 OUT = 64
 ICONS = ("BN", "PYB", "PP", "TR", "FS", "GS", "GF", "PET", "BL", "MS", "LS")
+# The addons that sit inside another one's menu, each with points in black the subject closes in.
+CUT = {"PYB": (), "FS": (), "LS": ((141, 365), (330, 370))}
 PAD = 0.045  # black kept around the subject, as a fraction of the cropped square
 
 
@@ -45,7 +47,39 @@ def icon(name):
     return out
 
 
+def cutout(name):
+    """The art without its black background, for the menu: media/cut_<initials>.tga."""
+    art = Image.open("art/%s.png" % name).convert("RGB")
+    bright = Image.fromarray(np.asarray(art).max(axis=2))
+    # the black that reaches in from the edges; dark spots inside the subject stay
+    dark = bright.filter(ImageFilter.GaussianBlur(1)).point(lambda v: 0 if v < 30 else 255)
+    dark = dark.crop((-1, -1, dark.width + 1, dark.height + 1))
+    for x, y in ((-1, -1),) + CUT[name]:
+        if dark.getpixel((x + 1, y + 1)) == 0:
+            ImageDraw.floodfill(dark, (x + 1, y + 1), 128)
+    solid = dark.crop((1, 1, dark.width - 1, dark.height - 1)).point(lambda v: 0 if v == 128 else 255)
+    solid = solid.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+    # sparks and glows fade with their own light, so no black rim is left
+    light = np.clip((np.asarray(bright, np.float32) - 24) / 80, 0, 1)
+    alpha = np.maximum(np.asarray(solid, np.float32) / 255, light)
+    box = Image.fromarray((alpha * 255).astype(np.uint8)).point(lambda v: 255 if v > 90 else 0).getbbox()
+    side = max(box[2] - box[0], box[3] - box[1]) * 1.02
+    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    area = tuple(int(round(v)) for v in (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2))
+    # shrink the color times its alpha, so the black around it does not bleed in
+    rgb = np.asarray(art, np.float32) / 255 * alpha[..., None]
+    small = [np.asarray(Image.fromarray(c, "F").crop(area).resize((OUT, OUT), Image.BOX))
+             for c in (rgb[..., 0], rgb[..., 1], rgb[..., 2], alpha.astype(np.float32))]
+    a = np.maximum(small[3], 1e-3)
+    out = np.dstack([np.clip(c / a, 0, 1) for c in small[:3]] + [np.clip(small[3], 0, 1)])
+    im = Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
+    im.save("media/cut_%s.tga" % name)
+    return im
+
+
 def main():
+    for name in CUT:
+        cutout(name)
     ims = [icon(n) for n in ICONS]
     if len(sys.argv) > 1:
         # the sizes the game shows them at, on a dark tile
